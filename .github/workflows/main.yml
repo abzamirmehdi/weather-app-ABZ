@@ -1,0 +1,41 @@
+      - name: Fix filenames, imports and assets
+        run: |
+          mkdir -p src/components src/services assets
+
+          copy_if_missing() {
+            pattern="$1"
+            destination="$2"
+
+            if [ ! -f "$destination" ]; then
+              source=$(find . -type f -name "$pattern" \
+                ! -path './.git/*' -print -quit)
+
+              if [ -n "$source" ]; then
+                cp "$source" "$destination"
+              else
+                echo "Missing file: $pattern"
+                exit 1
+              fi
+            fi
+          }
+
+          copy_if_missing 'CitySearch.js*' \
+            'src/components/CitySearch.js'
+
+          copy_if_missing 'citiesApi.js*' \
+            'src/services/citiesApi.js'
+
+          if [ ! -f assets/icon.png ]; then
+            echo "Missing app icon"
+            exit 1
+          fi
+
+          cp assets/icon.png assets/splash.png
+          cp assets/icon.png assets/adaptive-icon.png
+          cp assets/icon.png assets/favicon.png
+
+          rm -f package-lock.json
+
+          echo "Project files prepared successfully"
+          ls -la src/components
+          ls -la src/services
