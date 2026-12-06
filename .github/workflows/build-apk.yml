@@ -1,74 +1,41 @@
-name: Build APK
-
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-jobs:
-  build:
-    name: Build Android APK
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
       - name: Fix filenames, imports and assets
         run: |
           mkdir -p src/components src/services assets
 
-          find . -iname '*DailyForecast.js*' -not -path './.git/*' | head -1 | xargs -I{} cp "{}" src/components/DailyForecast.js
-          find . -iname '*CitySearch.js*' -not -path './.git/*' | head -1 | xargs -I{} cp "{}" src/components/CitySearch.js
-          find . -iname '*citiesApi.js*' -not -path './.git/*' | head -1 | xargs -I{} cp "{}" src/services/citiesApi.js
+          copy_if_missing() {
+            pattern="$1"
+            destination="$2"
 
-          sed -i "s|from './services/|from '../services/|g" src/components/CitySearch.js src/components/DailyForecast.js || true
+            if [ ! -f "$destination" ]; then
+              source=$(find . -type f -name "$pattern" \
+                ! -path './.git/*' -print -quit)
 
-          if [ -f assets/icon.png ]; then
-            cp assets/icon.png assets/splash.png
-            cp assets/icon.png assets/adaptive-icon.png
-            cp assets/icon.png assets/favicon.png
+              if [ -n "$source" ]; then
+                cp "$source" "$destination"
+              else
+                echo "Missing file: $pattern"
+                exit 1
+              fi
+            fi
+          }
+
+          copy_if_missing 'CitySearch.js*' \
+            'src/components/CitySearch.js'
+
+          copy_if_missing 'citiesApi.js*' \
+            'src/services/citiesApi.js'
+
+          if [ ! -f assets/icon.png ]; then
+            echo "Missing app icon"
+            exit 1
           fi
 
-          find . -maxdepth 1 -name '*package-lock.json*' -delete
+          cp assets/icon.png assets/splash.png
+          cp assets/icon.png assets/adaptive-icon.png
+          cp assets/icon.png assets/favicon.png
 
-          echo "=== src/components ==="
+          rm -f package-lock.json
+
+          echo "Project files prepared successfully"
           ls -la src/components
-          echo "=== src/services ==="
           ls -la src/services
-          echo "=== assets ==="
-          ls -la assets
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Install dependencies
-        run: npm install --legacy-peer-deps
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Generate Android project
-        run: npx expo prebuild --platform android --non-interactive
-
-      - name: Build debug APK
-        run: |
-          chmod +x android/gradlew
-          cd android
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: weather-app-abz-apk
-          path: android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 30
