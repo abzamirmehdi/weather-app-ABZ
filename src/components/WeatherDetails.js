@@ -65,29 +65,29 @@ export default function WeatherDetails({ weather }) {
     const date = new Date(isoString);
     const hours = date.getHours().toString().padStart(2, '0');
     const minutes = date.getMinutes().toString().padStart(2, '0');
-    return `\( {hours}: \){minutes}`;
+    return hours + ':' + minutes;
   };
 
   const details = [
     {
       icon: '💧',
       label: 'رطوبت',
-      value: `${weather.humidity}%`,
+      value: weather.humidity + '%',
     },
     {
       icon: '💨',
       label: 'سرعت باد',
-      value: `${weather.windSpeed} km/h`,
+      value: weather.windSpeed + ' km/h',
     },
     {
       icon: '🌡️',
       label: 'فشار هوا',
-      value: `${weather.pressure} hPa`,
+      value: weather.pressure + ' hPa',
     },
     {
       icon: '🌅',
       label: 'طلوع/غروب',
-      value: `${formatTime(weather.daily.sunrise[0])} / ${formatTime(weather.daily.sunset[0])}`,
+      value: formatTime(weather.daily.sunrise[0]) + ' / ' + formatTime(weather.daily.sunset[0]),
     },
   ];
 
